@@ -40,6 +40,38 @@ def robo_odds():
         anterior("odds.csv")
         return False
 
+def decimal(v):
+    """Converte odd americana (+150, -130) em decimal."""
+    try:
+        a = float(str(v).replace("+", ""))
+    except (TypeError, ValueError):
+        return None
+    if str(v).upper() == "EVEN":
+        return 2.0
+    if abs(a) < 100:
+        return None
+    return round(1 + (a / 100 if a > 0 else 100 / -a), 3)
+
+def acha(d, *caminho):
+    for k in caminho:
+        d = d.get(k) if isinstance(d, dict) else None
+    return d
+
+def le_odds(comp):
+    for o in comp.get("odds") or []:
+        if not o:
+            continue
+        def ml(lado, antigo):
+            return decimal(acha(o, "moneyline", lado, "close", "odds") or acha(o, antigo, "moneyLine"))
+        r = {"o1": ml("home", "homeTeamOdds"), "ox": ml("draw", "drawOdds"), "o2": ml("away", "awayTeamOdds")}
+        if not all(r.values()):
+            continue
+        if o.get("overUnder") == 2.5:
+            r["ov"] = decimal(acha(o, "total", "over", "close", "odds") or o.get("overOdds"))
+            r["un"] = decimal(acha(o, "total", "under", "close", "odds") or o.get("underOdds"))
+        return r
+    return None
+
 def le_jogos(cod, dados):
     saida = []
     for ev in dados.get("events", []):
@@ -47,7 +79,8 @@ def le_jogos(cod, dados):
         times = {c["homeAway"]: c for c in comp["competitors"]}
         estado = ev["status"]["type"]
         fim = estado.get("completed") is True
-        saida.append({"c": cod, "d": ev["date"],
+        saida.append({"o": None if fim or estado.get("state") != "pre" else le_odds(comp),
+                      "c": cod, "d": ev["date"],
                       "m": times["home"]["team"]["displayName"],
                       "v": times["away"]["team"]["displayName"],
                       "gm": int(times["home"]["score"]) if fim else None,
@@ -80,9 +113,40 @@ def robo_jogos():
         anterior("jogos.json")
         return False
     unicos = list({(j["c"], j["d"], j["m"], j["v"]): j for j in todos}.values())
+    ranking(unicos)
     agora = dt.datetime.now(dt.timezone.utc).isoformat()
     grava("jogos.json", json.dumps({"quando": agora, "falhas": falhas, "jogos": unicos}, ensure_ascii=False))
     return True
+
+FD = {"E0": "EPL", "E1": "ELC", "E2": "EN3", "E3": "EN4", "EC": "ENNL", "SC0": "SCO", "B1": "BEL",
+      "P1": "PT", "SP1": "LAL", "I1": "ITA", "I2": "ITA2", "D1": "BUN", "F1": "FRA", "N1": "NED", "T1": "TUR"}
+
+def ranking(jogos):
+    """Memoria por campeonato: quantos jogos futuros cada fonte trouxe com odds, somado a cada rodada."""
+    try:
+        memoria = json.loads(baixa(f"{SITE}/dados/ranking.json"))
+    except Exception:
+        memoria = {}
+    achados = {}
+    try:
+        with open("site/dados/odds.csv", encoding="utf-8") as f:
+            for linha in csv.DictReader(f):
+                c = FD.get(linha.get("Div"))
+                if c and linha.get("AvgH"):
+                    achados[(c, "football-data")] = achados.get((c, "football-data"), 0) + 1
+    except OSError:
+        pass
+    for j in jogos:
+        if j["o"]:
+            achados[(j["c"], "ESPN")] = achados.get((j["c"], "ESPN"), 0) + 1
+    for (c, fonte), n in achados.items():
+        liga = memoria.setdefault(c, {})
+        liga[fonte] = liga.get(fonte, 0) + n
+    grava("ranking.json", json.dumps(memoria))
+    for c, fontes in sorted(memoria.items()):
+        ordem = sorted(fontes, key=fontes.get, reverse=True)
+        agora = ", ".join(f"{f}={achados.get((c, f), 0)}" for f in ordem)
+        print(f"RANKING {c}: {agora}")
 
 if __name__ == "__main__":
     os.makedirs("site/dados", exist_ok=True)
