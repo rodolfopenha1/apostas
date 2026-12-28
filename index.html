@@ -1039,7 +1039,7 @@ async function carregaRobos(){if(!location.protocol.startsWith('http'))return;
  try{msg.push(impFix(soFuturos(await pega('odds.csv'))).n+' jogos com odds')}catch(e){msg.push('odds indisponíveis')}
  let rank={};try{rank=JSON.parse(await pega('ranking.json'))}catch(e){}
  try{const J=JSON.parse(await pega('jogos.json'));juntaJogos(J.jogos,rank);msg.push('jogos e resultados de '+new Date(J.quando).toLocaleString('pt-BR',{day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'}))}catch(e){msg.push('jogos indisponíveis')}
- try{juntaJogos(JSON.parse(await pega('historico.json')).jogos)}catch(e){}
+ try{juntaJogos(JSON.parse(await pega('resultados.json')).jogos)}catch(e){}
  save();render();toast('Robôs: '+msg.join(' · '))}
 setTimeout(carregaRobos,300);
 </script>

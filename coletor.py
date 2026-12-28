@@ -6,7 +6,7 @@ LIGAS = {"EPL": "eng.1", "ELC": "eng.2", "EN3": "eng.3", "EN4": "eng.4", "ENNL":
          "SCO": "sco.1", "BEL": "bel.1", "PT": "por.1", "LAL": "esp.1", "ITA": "ita.1",
          "ITA2": "ita.2", "BUN": "ger.1", "FRA": "fra.1", "NED": "ned.1", "TUR": "tur.1",
          "BR": "bra.1", "KSA": "ksa.1", "MLS": "usa.1",
-         "SSC": "ksa.super_cup", "CDB": "bra.copa_do_brazil", "CL": "uefa.champions", "LIB": "conmebol.libertadores"}
+         "CDB": "bra.copa_do_brazil", "CL": "uefa.champions", "LIB": "conmebol.libertadores"}
 SITE = os.environ.get("SITE", "").rstrip("/")
 
 def baixa(url):
@@ -89,7 +89,8 @@ def le_jogos(cod, dados):
         fim = estado.get("completed") is True
         saida.append({"o": None if fim or estado.get("state") != "pre" else le_odds(comp),
                       "c": cod,
-                      "r": FASES.get(acha(ev, "season", "slug"), "") if cod in COPAS else "", "d": ev["date"],
+                      "r": FASES.get(acha(ev, "season", "slug"), "") if cod in COPAS else "",
+                      "s": acha(ev, "season", "slug") if cod in COPAS else "", "d": ev["date"],
                       "m": times["home"]["team"]["displayName"],
                       "v": times["away"]["team"]["displayName"],
                       "gm": int(times["home"]["score"]) if fim else None,
@@ -157,7 +158,7 @@ def meses(desde):
 def conferente(jogos):
     """Confere os campeonatos: guarda todos os resultados encerrados e avisa o que ficou sem placar."""
     try:
-        mem = json.loads(baixa(f"{SITE}/dados/historico.json"))
+        mem = json.loads(baixa(f"{SITE}/dados/resultados.json"))
     except Exception:
         mem = {"feito": [], "jogos": []}
     tudo = list(mem["jogos"])
@@ -175,13 +176,20 @@ def conferente(jogos):
     fim = {(j["c"], j["d"][:10], j["m"], j["v"]): dict(j, o=None) for j in tudo
            if j["gm"] is not None and (j["c"] in COPAS or j["d"] >= "2026-12-21")}
     mem["jogos"] = list(fim.values())
-    grava("historico.json", json.dumps(mem, ensure_ascii=False))
+    grava("resultados.json", json.dumps(mem, ensure_ascii=False))
     limite = (dt.datetime.now(dt.timezone.utc) - dt.timedelta(days=1)).strftime("%Y-%m-%dT%H:%MZ")
     sem = [j for j in jogos if j["gm"] is None and j["d"] < limite]
     for c in LIGAS:
         n = sum(1 for j in mem["jogos"] if j["c"] == c)
         p = sum(1 for j in sem if j["c"] == c)
         print(f"CONFERENTE {c}: {n} resultados, {p} sem placar")
+    for c in COPAS:
+        fases = {}
+        for j in mem["jogos"]:
+            if j["c"] == c:
+                k = f"{j.get('s')} => {j.get('r') or '?'}"
+                fases[k] = fases.get(k, 0) + 1
+        print(f"FASES {c}: {fases}")
 
 def ranking(jogos):
     """Memoria por campeonato: quantos jogos futuros cada fonte trouxe com odds, somado a cada rodada."""
