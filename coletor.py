@@ -1,5 +1,6 @@
 """Robos de coleta: odds (football-data.co.uk) e jogos/resultados (ESPN)."""
-import csv, datetime as dt, io, json, os, sys, urllib.request
+import csv, datetime as dt, io, json, os, sys, urllib.error, urllib.request
+from concurrent.futures import ThreadPoolExecutor
 
 LIGAS = {"EPL": "eng.1", "ELC": "eng.2", "EN3": "eng.3", "EN4": "eng.4", "ENNL": "eng.5",
          "SCO": "sco.1", "BEL": "bel.1", "PT": "por.1", "LAL": "esp.1", "ITA": "ita.1",
@@ -53,24 +54,34 @@ def le_jogos(cod, dados):
                       "gv": int(times["away"]["score"]) if fim else None})
     return saida
 
+def um_dia(cod, espn, dia):
+    url = f"https://site.api.espn.com/apis/site/v2/sports/soccer/{espn}/scoreboard?dates={dia:%Y%m%d}"
+    try:
+        return le_jogos(cod, json.loads(baixa(url))), None
+    except urllib.error.HTTPError as e:
+        return [], f"{e.code} {e.read()[:200]!r}"
+    except Exception as e:
+        return [], str(e)
+
 def robo_jogos():
     hoje = dt.date.today()
-    faixa = f"{hoje - dt.timedelta(days=10):%Y%m%d}-{hoje + dt.timedelta(days=14):%Y%m%d}"
+    dias = [hoje + dt.timedelta(days=n) for n in range(-7, 11)]
     todos, falhas = [], []
-    for cod, espn in LIGAS.items():
-        try:
-            url = f"https://site.api.espn.com/apis/site/v2/sports/soccer/{espn}/scoreboard?dates={faixa}&limit=300"
-            jogos = le_jogos(cod, json.loads(baixa(url)))
+    with ThreadPoolExecutor(6) as ex:
+        for cod, espn in LIGAS.items():
+            res = list(ex.map(lambda d: um_dia(cod, espn, d), dias))
+            jogos = [j for lista, _ in res for j in lista]
+            erros = [e for _, e in res if e]
             todos += jogos
-            print(f"JOGOS {cod}: {len(jogos)}")
-        except Exception as e:
-            falhas.append(cod)
-            print(f"JOGOS {cod} falhou: {e}")
+            if erros:
+                falhas.append(cod)
+            print(f"JOGOS {cod}: {len(jogos)}" + (f" ({len(erros)} dias com erro: {erros[0]})" if erros else ""))
     if not todos:
         anterior("jogos.json")
         return False
+    unicos = list({(j["c"], j["d"], j["m"], j["v"]): j for j in todos}.values())
     agora = dt.datetime.now(dt.timezone.utc).isoformat()
-    grava("jogos.json", json.dumps({"quando": agora, "falhas": falhas, "jogos": todos}, ensure_ascii=False))
+    grava("jogos.json", json.dumps({"quando": agora, "falhas": falhas, "jogos": unicos}, ensure_ascii=False))
     return True
 
 if __name__ == "__main__":
