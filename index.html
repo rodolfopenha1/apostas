@@ -986,7 +986,7 @@ function impFix(txt){const L=csvRows(txt.replace(/^\uFEFF/,'')),H=L.shift().map(
   let j=S.db[c].find(x=>x.m===m&&x.v===v&&(x.gm===''||x.gm==null));if(!j){j={id:uid(),r:'',m,v,gm:'',gv:''};S.db[c].push(j)}
   j.d=d;j.t=u?u.toTimeString().slice(0,5):'';
   [['o1','a1',['AvgH','B365H']],['ox','ax',['AvgD','B365D']],['o2','a2',['AvgA','B365A']],['ov',0,['Avg>2.5','B365>2.5']],['un',0,['Avg<2.5','B365<2.5']]].forEach(([k,ak,cs])=>{const x=+g(...cs);if(x){if(ak&&j[k]&&j[k]!==x)j[ak]=j[k];j[k]=x}});
-  por[c]=(por[c]||0)+1;n++});
+  j.fd={o1:j.o1,ox:j.ox,o2:j.o2};por[c]=(por[c]||0)+1;n++});
  return{n,por,fora}}
 A.icsv=()=>{const i=document.createElement('input');i.type='file';i.accept='.csv,text/csv';i.onchange=async()=>{
  try{const r=impFix(await i.files[0].text()),nf=Object.values(r.fora).reduce((a,b)=>a+b,0);save();render();
@@ -1012,17 +1012,21 @@ function todosMercados(j){const c=Object.keys(S.db).find(c=>(S.db[c]||[]).some(x
  return{G,falta}}
 A.vmer=id=>{const j=allJ().find(x=>String(x.id)===String(id));if(!j)return;const{G,falta}=todosMercados(j);let i=0;
  const o=document.createElement('div');o.style.cssText='position:fixed;inset:0;background:#000c;z-index:999;overflow:auto;padding:16px';
- o.innerHTML=`<div class="card" style="max-width:640px;margin:0 auto;display:block"><div class="row" style="justify-content:space-between"><h2>${esc(j.m)} x ${esc(j.v)}</h2><button class="btn" data-x>Fechar</button></div><p class="mut">Digite a odd da sua casa no mercado que quiser. Chances são estimativas.</p>${G.map(([t,l])=>`<h3 style="margin:18px 0 6px">${t}</h3>`+l.map(([n,p])=>{const k='t'+i++,ok=p>.005&&p<.995;return ok?`<div style="display:flex;gap:10px;align-items:center;margin:6px 0;flex-wrap:wrap"><span style="flex:1;min-width:170px">${esc(n)}<br><small class="mut">${Math.round(p*100)}% · justa ${f2(1/p)} · entrar a partir de ${f2(Math.ceil(105/p)/100)}</small></span><input class="rcasa" id="rc${k}" data-p="${p}" inputmode="decimal" placeholder="odd" style="width:80px"><b id="rs${k}" style="width:150px"></b></div>`:''}).join('')).join('')}${falta.length?`<p class="mut">Sem histórico suficiente neste jogo para: ${falta.join('; ')}.</p>`:''}</div>`;
- o.addEventListener('click',e=>{if(e.target===o||e.target.hasAttribute('data-x'))o.remove()});document.body.appendChild(o)};
+ o.innerHTML=`<div class="card" style="max-width:640px;margin:0 auto;display:block"><div class="row" style="justify-content:space-between"><h2>${esc(j.m)} x ${esc(j.v)}</h2><button class="btn" data-x>Fechar</button></div><p class="mut">${+j.o1?'Odds preenchidas pelos robôs ('+(j.fonte||'football-data')+(j.dif!=null?', 2 fontes cruzadas, diferença de até '+Math.round(j.dif*100)+'%':', só 1 fonte')+').':'Os robôs não acharam odd para este jogo.'} Chances são estimativas.</p>${G.map(([t,l])=>`<h3 style="margin:18px 0 6px">${t}</h3>`+l.map(([n,p])=>{const k='t'+i++,ok=p>.005&&p<.995;return ok?`<div style="display:flex;gap:10px;align-items:center;margin:6px 0;flex-wrap:wrap"><span style="flex:1;min-width:170px">${esc(n)}<br><small class="mut">${Math.round(p*100)}% · justa ${f2(1/p)} · entrar a partir de ${f2(Math.ceil(105/p)/100)}</small></span><input class="rcasa" id="rc${k}" data-p="${p}" inputmode="decimal" placeholder="odd" value="${(t==='Resultado final'?[j.o1,j.ox,j.o2]:t==='Total de gols'&&n.endsWith(' 2,5')?[null,null,null,n.startsWith('Mais')?j.ov:j.un]:[])[t==='Resultado final'?l.findIndex(q=>q[0]===n):3]||''}" style="width:80px"><b id="rs${k}" style="width:150px"></b></div>`:''}).join('')).join('')}${falta.length?`<p class="mut">Sem histórico suficiente neste jogo para: ${falta.join('; ')}.</p>`:''}</div>`;
+ o.addEventListener('click',e=>{if(e.target===o||e.target.hasAttribute('data-x'))o.remove()});document.body.appendChild(o);o.querySelectorAll('input.rcasa').forEach(e=>{if(e.value){e.value=f2(+e.value);e.dispatchEvent(new Event('input',{bubbles:true}))}})};
 const btnTM=id=>`<button class="btn sm" data-a="vmer" data-id="${id}" style="margin-top:8px">Todos os mercados</button>`;
 {const g9=gcard;gcard=j=>'<div style="display:flex;flex-direction:column">'+g9(j)+btnTM(j.id)+'</div>'}
 /* ===== dados dos robôs (só na versão online) ===== */
 const ROBOS=['EPL','ELC','EN3','EN4','ENNL','SCO','BEL','PT','LAL','ITA','ITA2','BUN','FRA','NED','TUR','BR','KSA','EGY','MLS','CL','LIB'];
 const parecido=(a,b)=>{a=chv(a).replace(/[^a-z0-9]/g,'');b=chv(b).replace(/[^a-z0-9]/g,'');return!!a&&!!b&&(a.includes(b)||b.includes(a)||a.slice(0,5)===b.slice(0,5))};
-function juntaJogos(L){let n=0;L.forEach(x=>{const c=x.c;if(!ROBOS.includes(c)||!S.db[c])return;const T=new Date(x.d),d=T.toLocaleDateString('sv-SE'),m=cn(x.m,c),v=cn(x.v,c);
+function juntaJogos(L,rank={}){let n=0;L.forEach(x=>{const c=x.c;if(!ROBOS.includes(c)||!S.db[c])return;const T=new Date(x.d),d=T.toLocaleDateString('sv-SE'),m=cn(x.m,c),v=cn(x.v,c);
  const perto=S.db[c].filter(j=>j.d&&Math.abs(new Date(j.d)-new Date(d))<=864e5);
  let j=perto.find(j=>j.m===m&&j.v===v)||perto.find(j=>(j.m===m&&parecido(j.v,v))||(j.v===v&&parecido(j.m,m))||(parecido(j.m,m)&&parecido(j.v,v)));
  if(!j){j={id:uid(),r:'',m,v,gm:'',gv:'',d,t:T.toTimeString().slice(0,5)};S.db[c].push(j);n++}
+ if(x.o){const r=rank[c]||{},espn=!j.fd||!(+j.fd.o1)||(r.ESPN||0)>(r['football-data']||0);
+  j.dif=j.fd&&+j.fd.o1?Math.max(...['o1','ox','o2'].map(k=>Math.abs(x.o[k]-j.fd[k])/j.fd[k])):null;
+  if(espn){for(const[k,v]of Object.entries(x.o))if(v)j[k]=v;delete j.a1;delete j.ax;delete j.a2}
+  j.fonte=espn?'ESPN':'football-data'}
  if(x.gm!=null&&x.gv!=null){j.gm=x.gm;j.gv=x.gv}});return n}
 function soFuturos(txt){const L=txt.replace(/^\uFEFF/,'').split(/\r?\n/).filter(Boolean),H=L[0].split(','),iD=H.indexOf('Date'),iT=H.indexOf('Time');
  return[L[0],...L.slice(1).filter(l=>{const c=l.split(','),p=(c[iD]||'').split('/');if(p.length!==3)return false;return ukUtc(+(p[2].length===2?'20'+p[2]:p[2]),+p[1],+p[0],c[iT]||'23:59')>Date.now()})].join('\n')}
@@ -1030,7 +1034,8 @@ async function carregaRobos(){if(!location.protocol.startsWith('http'))return;
  const pega=async f=>{const r=await fetch('dados/'+f,{cache:'no-store'});if(!r.ok)throw Error(f+' '+r.status);return r.text()};
  const msg=[];
  try{msg.push(impFix(soFuturos(await pega('odds.csv'))).n+' jogos com odds')}catch(e){msg.push('odds indisponíveis')}
- try{const J=JSON.parse(await pega('jogos.json'));juntaJogos(J.jogos);msg.push('jogos e resultados de '+new Date(J.quando).toLocaleString('pt-BR',{day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'}))}catch(e){msg.push('jogos indisponíveis')}
+ let rank={};try{rank=JSON.parse(await pega('ranking.json'))}catch(e){}
+ try{const J=JSON.parse(await pega('jogos.json'));juntaJogos(J.jogos,rank);msg.push('jogos e resultados de '+new Date(J.quando).toLocaleString('pt-BR',{day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'}))}catch(e){msg.push('jogos indisponíveis')}
  save();render();toast('Robôs: '+msg.join(' · '))}
 setTimeout(carregaRobos,300);
 </script>
