@@ -6,7 +6,7 @@ LIGAS = {"EPL": "eng.1", "ELC": "eng.2", "EN3": "eng.3", "EN4": "eng.4", "ENNL":
          "SCO": "sco.1", "BEL": "bel.1", "PT": "por.1", "LAL": "esp.1", "ITA": "ita.1",
          "ITA2": "ita.2", "BUN": "ger.1", "FRA": "fra.1", "NED": "ned.1", "TUR": "tur.1",
          "BR": "bra.1", "KSA": "ksa.1", "MLS": "usa.1",
-         "CL": "uefa.champions", "LIB": "conmebol.libertadores"}
+         "SSC": "ksa.super_cup", "CDB": "bra.copa_do_brazil", "CL": "uefa.champions", "LIB": "conmebol.libertadores"}
 SITE = os.environ.get("SITE", "").rstrip("/")
 
 def baixa(url):
@@ -72,6 +72,14 @@ def le_odds(comp):
         return r
     return None
 
+FASES = {"league-phase": "Fase de liga", "group-stage": "Fase de grupos",
+         "knockout-round-playoffs": "Playoff", "round-of-32": "16 avos de final",
+         "round-of-16": "Oitavas de final", "quarterfinals": "Quartas de final",
+         "semifinals": "Semifinal", "final": "Final", "first-round": "1ª fase",
+         "second-round": "2ª fase", "third-round": "3ª fase"}
+COPAS = {"SSC": "202612", "CL": "202609", "LIB": "202601", "CDB": "202601"}
+INICIO_LIGAS = "202612"  # a base embutida no app vai ate 20/12/2026
+
 def le_jogos(cod, dados):
     saida = []
     for ev in dados.get("events", []):
@@ -80,7 +88,8 @@ def le_jogos(cod, dados):
         estado = ev["status"]["type"]
         fim = estado.get("completed") is True
         saida.append({"o": None if fim or estado.get("state") != "pre" else le_odds(comp),
-                      "c": cod, "d": ev["date"],
+                      "c": cod,
+                      "r": FASES.get(acha(ev, "season", "slug"), "") if cod in COPAS else "", "d": ev["date"],
                       "m": times["home"]["team"]["displayName"],
                       "v": times["away"]["team"]["displayName"],
                       "gm": int(times["home"]["score"]) if fim else None,
@@ -114,12 +123,65 @@ def robo_jogos():
         return False
     unicos = list({(j["c"], j["d"], j["m"], j["v"]): j for j in todos}.values())
     ranking(unicos)
+    conferente(unicos)
     agora = dt.datetime.now(dt.timezone.utc).isoformat()
     grava("jogos.json", json.dumps({"quando": agora, "falhas": falhas, "jogos": unicos}, ensure_ascii=False))
     return True
 
 FD = {"E0": "EPL", "E1": "ELC", "E2": "EN3", "E3": "EN4", "EC": "ENNL", "SC0": "SCO", "B1": "BEL",
       "P1": "PT", "SP1": "LAL", "I1": "ITA", "I2": "ITA2", "D1": "BUN", "F1": "FRA", "N1": "NED", "T1": "TUR"}
+
+def pede_mes(cod, espn, mes):
+    """Um mes inteiro de uma vez; se a fonte recusar, dia por dia."""
+    url = f"https://site.api.espn.com/apis/site/v2/sports/soccer/{espn}/scoreboard?dates={mes}"
+    try:
+        return le_jogos(cod, json.loads(baixa(url))), True
+    except Exception as e:
+        print(f"  {cod} {mes}: mes recusado ({e}), indo dia por dia")
+    d = dt.date(int(mes[:4]), int(mes[4:]), 1)
+    dias = []
+    while f"{d:%Y%m}" == mes and d <= dt.date.today():
+        dias.append(d)
+        d += dt.timedelta(days=1)
+    with ThreadPoolExecutor(6) as ex:
+        res = list(ex.map(lambda x: um_dia(cod, espn, x), dias))
+    return [j for l, _ in res for j in l], not any(e for _, e in res)
+
+def meses(desde):
+    a, m = int(desde[:4]), int(desde[4:])
+    hoje = dt.date.today()
+    while (a, m) <= (hoje.year, hoje.month):
+        yield f"{a}{m:02d}"
+        a, m = (a + 1, 1) if m == 12 else (a, m + 1)
+
+def conferente(jogos):
+    """Confere os campeonatos: guarda todos os resultados encerrados e avisa o que ficou sem placar."""
+    try:
+        mem = json.loads(baixa(f"{SITE}/dados/historico.json"))
+    except Exception:
+        mem = {"feito": [], "jogos": []}
+    tudo = list(mem["jogos"])
+    for cod, espn in LIGAS.items():
+        if cod in mem["feito"]:
+            continue
+        ok = True
+        for mes in meses(COPAS.get(cod, INICIO_LIGAS)):
+            lista, certo = pede_mes(cod, espn, mes)
+            tudo += lista
+            ok = ok and certo
+        if ok:
+            mem["feito"].append(cod)
+    tudo += jogos
+    fim = {(j["c"], j["d"][:10], j["m"], j["v"]): dict(j, o=None) for j in tudo
+           if j["gm"] is not None and (j["c"] in COPAS or j["d"] >= "2026-12-21")}
+    mem["jogos"] = list(fim.values())
+    grava("historico.json", json.dumps(mem, ensure_ascii=False))
+    limite = (dt.datetime.now(dt.timezone.utc) - dt.timedelta(days=1)).strftime("%Y-%m-%dT%H:%MZ")
+    sem = [j for j in jogos if j["gm"] is None and j["d"] < limite]
+    for c in LIGAS:
+        n = sum(1 for j in mem["jogos"] if j["c"] == c)
+        p = sum(1 for j in sem if j["c"] == c)
+        print(f"CONFERENTE {c}: {n} resultados, {p} sem placar")
 
 def ranking(jogos):
     """Memoria por campeonato: quantos jogos futuros cada fonte trouxe com odds, somado a cada rodada."""

@@ -1017,7 +1017,9 @@ A.vmer=id=>{const j=allJ().find(x=>String(x.id)===String(id));if(!j)return;const
 const btnTM=id=>`<button class="btn sm" data-a="vmer" data-id="${id}" style="margin-top:8px">Todos os mercados</button>`;
 {const g9=gcard;gcard=j=>'<div style="display:flex;flex-direction:column">'+g9(j)+btnTM(j.id)+'</div>'}
 /* ===== dados dos robôs (só na versão online) ===== */
-const ROBOS=['EPL','ELC','EN3','EN4','ENNL','SCO','BEL','PT','LAL','ITA','ITA2','BUN','FRA','NED','TUR','BR','KSA','EGY','MLS','CL','LIB'];
+const ROBOS=['EPL','ELC','EN3','EN4','ENNL','SCO','BEL','PT','LAL','ITA','ITA2','BUN','FRA','NED','TUR','BR','KSA','EGY','MLS','CL','LIB','SSC','CDB'];
+/* final da Supercopa Saudita 2026: Al-Ahli 1 x 3 Al-Nassr (23/12) */
+{const f=((S.db||{}).SSC||[]).find(j=>j.r==='Final'&&j.d==='2026-12-23'&&(j.gm===''||j.gm==null));if(f){f.gm=1;f.gv=3;save();setTimeout(render,0)}}
 const parecido=(a,b)=>{a=chv(a).replace(/[^a-z0-9]/g,'');b=chv(b).replace(/[^a-z0-9]/g,'');return!!a&&!!b&&(a.includes(b)||b.includes(a)||a.slice(0,5)===b.slice(0,5))};
 function juntaJogos(L,rank={}){let n=0;L.forEach(x=>{const c=x.c;if(!ROBOS.includes(c)||!S.db[c])return;const T=new Date(x.d),d=T.toLocaleDateString('sv-SE'),m=cn(x.m,c),v=cn(x.v,c);
  const perto=S.db[c].filter(j=>j.d&&Math.abs(new Date(j.d)-new Date(d))<=864e5);
@@ -1027,6 +1029,7 @@ function juntaJogos(L,rank={}){let n=0;L.forEach(x=>{const c=x.c;if(!ROBOS.inclu
   j.dif=j.fd&&+j.fd.o1?Math.max(...['o1','ox','o2'].map(k=>Math.abs(x.o[k]-j.fd[k])/j.fd[k])):null;
   if(espn){for(const[k,v]of Object.entries(x.o))if(v)j[k]=v;delete j.a1;delete j.ax;delete j.a2}
   j.fonte=espn?'ESPN':'football-data'}
+ if(x.r&&COMP[c].copa&&!j.r)j.r=x.r;
  if(x.gm!=null&&x.gv!=null){j.gm=x.gm;j.gv=x.gv}});return n}
 function soFuturos(txt){const L=txt.replace(/^\uFEFF/,'').split(/\r?\n/).filter(Boolean),H=L[0].split(','),iD=H.indexOf('Date'),iT=H.indexOf('Time');
  return[L[0],...L.slice(1).filter(l=>{const c=l.split(','),p=(c[iD]||'').split('/');if(p.length!==3)return false;return ukUtc(+(p[2].length===2?'20'+p[2]:p[2]),+p[1],+p[0],c[iT]||'23:59')>Date.now()})].join('\n')}
@@ -1036,6 +1039,7 @@ async function carregaRobos(){if(!location.protocol.startsWith('http'))return;
  try{msg.push(impFix(soFuturos(await pega('odds.csv'))).n+' jogos com odds')}catch(e){msg.push('odds indisponíveis')}
  let rank={};try{rank=JSON.parse(await pega('ranking.json'))}catch(e){}
  try{const J=JSON.parse(await pega('jogos.json'));juntaJogos(J.jogos,rank);msg.push('jogos e resultados de '+new Date(J.quando).toLocaleString('pt-BR',{day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'}))}catch(e){msg.push('jogos indisponíveis')}
+ try{juntaJogos(JSON.parse(await pega('historico.json')).jogos)}catch(e){}
  save();render();toast('Robôs: '+msg.join(' · '))}
 setTimeout(carregaRobos,300);
 </script>
