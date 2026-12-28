@@ -5,7 +5,7 @@ from concurrent.futures import ThreadPoolExecutor
 LIGAS = {"EPL": "eng.1", "ELC": "eng.2", "EN3": "eng.3", "EN4": "eng.4", "ENNL": "eng.5",
          "SCO": "sco.1", "BEL": "bel.1", "PT": "por.1", "LAL": "esp.1", "ITA": "ita.1",
          "ITA2": "ita.2", "BUN": "ger.1", "FRA": "fra.1", "NED": "ned.1", "TUR": "tur.1",
-         "BR": "bra.1", "KSA": "ksa.1", "EGY": "egy.1", "MLS": "usa.1",
+         "BR": "bra.1", "KSA": "ksa.1", "MLS": "usa.1",
          "CL": "uefa.champions", "LIB": "conmebol.libertadores"}
 SITE = os.environ.get("SITE", "").rstrip("/")
 
