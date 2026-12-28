@@ -799,7 +799,7 @@ function gruposHtml(G){return [...new Set(G.filter(x=>GRP.test(x.r)).map(x=>x.r)
 V.copas=()=>{const c=COPAS.includes(S.comp)?S.comp:null,bar=`<div class="tools" style="margin:0 0 16px">${COPAS.map(k=>`<button class="btn${k===c?' on':''}" data-a="cup" data-id="${k}" style="gap:6px">${trofeu(k,22)}${esc(COMP[k].n)}</button>`).join('')}</div>`;
  if(!c)return head('Copas','Fase de grupos e chave de mata-mata de cada copa')+bar+empty('Escolha uma copa','Clique em uma das copas acima.');
  const G0=copaJogos(c).filter(x=>x.d),ss=[...new Set(G0.map(x=>temp(c,x.d)))].sort().reverse(),cur=ss.includes((S.cps||{})[c])?S.cps[c]:ss[0],G=G0.filter(x=>temp(c,x.d)===cur),B=bracket(G),gr=gruposHtml(G),
- ant=['Fase preliminar','1ª fase','2ª fase','3ª fase','Playoff'].filter(st=>G.some(x=>x.r===st));
+ ant=['Fase preliminar','1ª fase','2ª fase','3ª fase','4ª fase','5ª fase','Playoff'].filter(st=>G.some(x=>x.r===st));
  return head('Copas',COMP[c].n+(cur?' · '+tempNome(c,cur):''),ss.length?`<div class="pick">Temporada<select id="fcps">${ss.map(t=>`<option value="${t}"${t===cur?' selected':''}>${tempNome(c,t)}</option>`).join('')}</select></div>`:'')+bar+
  (gr?`<div class="grid g2">${gr}</div>`:'')+
  ant.map(st=>`<div class="card" style="margin-bottom:14px"><h2 style="margin-bottom:10px">${st}</h2><div class="grid g2">${ties(G,st).map(tieH).join('')}</div></div>`).join('')+

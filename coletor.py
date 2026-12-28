@@ -76,7 +76,9 @@ FASES = {"league-phase": "Fase de liga", "group-stage": "Fase de grupos",
          "knockout-round-playoffs": "Playoff", "round-of-32": "16 avos de final",
          "round-of-16": "Oitavas de final", "quarterfinals": "Quartas de final",
          "semifinals": "Semifinal", "final": "Final", "first-round": "1ª fase",
-         "second-round": "2ª fase", "third-round": "3ª fase"}
+         "second-round": "2ª fase", "third-round": "3ª fase",
+         "fourth-round": "4ª fase", "fifth-round": "5ª fase", "first-stage": "1ª fase",
+         "second-stage": "2ª fase", "third-stage": "3ª fase"}
 COPAS = {"SSC": "202612", "CL": "202609", "LIB": "202601", "CDB": "202601"}
 INICIO_LIGAS = "202612"  # a base embutida no app vai ate 20/12/2026
 
@@ -155,6 +157,20 @@ def meses(desde):
         yield f"{a}{m:02d}"
         a, m = (a + 1, 1) if m == 12 else (a, m + 1)
 
+def separa_grupos(jogos):
+    """A fonte nao diz o grupo: junta os times que jogaram entre si e numera os grupos."""
+    g = [j for j in jogos if j["c"] == "LIB" and j.get("s") == "group-stage"]
+    pai = {}
+    def raiz(t):
+        while pai.setdefault(t, t) != t:
+            t = pai[t]
+        return t
+    for j in g:
+        pai[raiz(j["m"])] = raiz(j["v"])
+    nomes = {}
+    for j in sorted(g, key=lambda x: (x["d"], x["m"])):
+        j["r"] = "Grupo %d" % nomes.setdefault(raiz(j["m"]), len(nomes) + 1)
+
 def conferente(jogos):
     """Confere os campeonatos: guarda todos os resultados encerrados e avisa o que ficou sem placar."""
     try:
@@ -173,9 +189,10 @@ def conferente(jogos):
         if ok:
             mem["feito"].append(cod)
     tudo += jogos
-    fim = {(j["c"], j["d"][:10], j["m"], j["v"]): dict(j, o=None) for j in tudo
+    fim = {(j["c"], j["d"][:10], j["m"], j["v"]): dict(j, o=None, r=FASES.get(j.get("s"), j.get("r", ""))) for j in tudo
            if j["gm"] is not None and (j["c"] in COPAS or j["d"] >= "2026-12-21")}
     mem["jogos"] = list(fim.values())
+    separa_grupos(mem["jogos"])
     grava("resultados.json", json.dumps(mem, ensure_ascii=False))
     limite = (dt.datetime.now(dt.timezone.utc) - dt.timedelta(days=1)).strftime("%Y-%m-%dT%H:%MZ")
     sem = [j for j in jogos if j["gm"] is None and j["d"] < limite]
