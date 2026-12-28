@@ -781,7 +781,12 @@ function stageLbl(x){return({LEAGUE_STAGE:'Fase de liga',GROUP_STAGE:x.group?'Gr
 const trofeu=(c,w=64)=>{const t=TRO[c]||{c:'#d4af37',s:''};return `<svg width="${w}" height="${w}" viewBox="0 0 64 64" role="img" aria-label="Troféu ${esc(COMP[c].n)}"><g fill="none" stroke="${t.c}" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M20 8h24v14a12 12 0 0 1-24 0z"/><path d="M20 12H10v4a8 8 0 0 0 10 8M44 12h10v4a8 8 0 0 1-10 8"/><path d="M32 34v10M22 56h20M26 44h12v12H26z"/></g><text x="32" y="25" text-anchor="middle" font-size="9" font-weight="800" fill="${t.c}" font-family="Inter,sans-serif">${t.s}</text></svg>`};
 const fin2=x=>x.gm!==''&&x.gm!=null&&x.gv!==''&&x.gv!=null;
 function copaJogos(c){const L=[];(((S.hist[c]||{}).m)||[]).forEach(x=>{if(x.r)L.push({d:x.d,m:x.m,v:x.v,gm:x.gm,gv:x.gv,r:x.r})});
- S.db[c].forEach(j=>{if(typeof j.r!=='string'||!j.r)return;const o={d:j.d||'',m:j.m,v:j.v,gm:j.gm,gv:j.gv,r:j.r},i=L.findIndex(x=>x.m===j.m&&x.v===j.v&&x.r===j.r&&(!j.d||dd(x.d,j.d)<=3));if(i>=0)L[i]=o;else L.push(o)});return L}
+ S.db[c].forEach(j=>{if(typeof j.r!=='string'||!j.r)return;const o={d:j.d||'',m:j.m,v:j.v,gm:j.gm,gv:j.gv,r:j.r},i=L.findIndex(x=>x.m===j.m&&x.v===j.v&&x.r===j.r&&(!j.d||dd(x.d,j.d)<=3));if(i>=0)L[i]=o;else L.push(o)});if(L.some(x=>x.r==='Fase de grupos'))separaGrupos(c,L);return L}
+/* separa os grupos: times que jogaram entre si ficam no mesmo grupo */
+function separaGrupos(c,L){const G=L.filter(x=>x.d&&/^(Fase de grupos|Grupo)/.test(x.r)).sort((a,b)=>a.d.localeCompare(b.d)||a.m.localeCompare(b.m)),pai={},nomes={},conta={};
+ const raiz=k=>{while((pai[k]=pai[k]??k)!==k)k=pai[k];return k},chave=(x,t)=>temp(c,x.d)+'|'+t;
+ G.forEach(x=>{pai[raiz(chave(x,x.m))]=raiz(chave(x,x.v))});
+ G.forEach(x=>{const k=raiz(chave(x,x.m)),t=temp(c,x.d);if(!nomes[k])nomes[k]='Grupo '+(conta[t]=(conta[t]||0)+1);x.r=nomes[k]})}
 function ties(G,st){const M={};G.filter(x=>x.r===st).sort((a,b)=>a.d.localeCompare(b.d)).forEach(x=>{const k=[x.m,x.v].sort().join('|');(M[k]=M[k]||[]).push(x)});
  return Object.values(M).map(legs=>{const a=legs[0].m,b=legs[0].v;let ga=0,gb=0;legs.forEach(l=>{if(!fin2(l))return;if(l.m===a){ga+=+l.gm;gb+=+l.gv}else{gb+=+l.gm;ga+=+l.gv}});return{a,b,legs,ga,gb,done:legs.every(fin2)}})}
 function bracket(G){const pres=KO.filter(s=>G.some(x=>x.r===s));if(!pres.length)return null;const chain=KO.slice(KO.indexOf(pres[0])),T=chain.map(s=>{const t=ties(G,s);while(t.length<EXP[s])t.push(null);return t});
@@ -810,10 +815,14 @@ V.copas=()=>{const c=COPAS.includes(S.comp)?S.comp:null,bar=`<div class="tools" 
  const G0=copaJogos(c).filter(x=>x.d),ss=[...new Set(G0.map(x=>temp(c,x.d)))].sort().reverse(),cur=ss.includes((S.cps||{})[c])?S.cps[c]:ss[0],G=G0.filter(x=>temp(c,x.d)===cur),B=bracket(G),gr=gruposHtml(G),
  ant=['Fase preliminar','1ª fase','2ª fase','3ª fase','4ª fase','5ª fase','Playoff'].filter(st=>G.some(x=>x.r===st));
  return head('Copas',COMP[c].n+(cur?' · '+tempNome(c,cur):''),ss.length?`<div class="pick">Temporada<select id="fcps">${ss.map(t=>`<option value="${t}"${t===cur?' selected':''}>${tempNome(c,t)}</option>`).join('')}</select></div>`:'')+bar+
- (gr?`<div class="grid g2">${gr}</div>`:'')+
- ant.map(st=>`<div class="card" style="margin-bottom:14px"><h2 style="margin-bottom:10px">${st}</h2><div class="grid g2">${ties(G,st).map(tieH).join('')}</div></div>`).join('')+
- (B?`<div class="card"><h2>Chave</h2>${bkHtml(B,c,G)}</div>`:'')+
- (!gr&&!B&&!ant.length?empty('Sem jogos com fase cadastrada','Importe a tabela com cabeçalhos como “Grupo A”, “Oitavas de final” e “Final” (Ferramentas → Importar tabela de jogos). Na Champions League, a sincronização com a chave do football-data.org traz as fases sozinha.'):'')};
+ (()=>{const temG=c==='LIB'||c==='CL',nomeG=c==='CL'?'Fase de liga':'Fase de grupos',abas=c==='SSC'?[['m','Chaveamento']]:[...(temG?[['g',nomeG]]:[]),['p',c==='CL'?'Playoffs':'Fases iniciais'],['m','Mata-mata']];
+  const tem={g:!!gr,p:ant.length>0,m:!!B},aba=abas.some(a=>a[0]===(S.cab||{})[c])?S.cab[c]:(abas.find(a=>tem[a[0]])||abas[0])[0];
+  const nada=t=>empty(t,'Os jogos aparecem aqui quando os robôs encontrarem.');
+  return (abas.length>1?`<div class="tools" style="margin:0 0 16px">${abas.map(([k,n])=>`<button class="btn${k===aba?' on':''}" data-a="caba" data-id="${k}">${n}</button>`).join('')}</div>`:'')+
+  (aba==='g'?(gr?`<div class="grid g2">${gr}</div>`:nada('Sem jogos nesta fase')):
+   aba==='p'?(ant.length?ant.map(st=>`<div class="card" style="margin-bottom:14px"><h2 style="margin-bottom:10px">${st}</h2><div class="grid g2">${ties(G,st).map(tieH).join('')}</div></div>`).join(''):nada('Esta fase ainda não começou')):
+   (B?`<div class="card"><h2>Oitavas, quartas, semifinal e final</h2>${bkHtml(B,c,G)}</div>`:nada('O mata-mata ainda não começou')))})()};
+A.caba=k=>{S.cab=S.cab||{};S.cab[S.comp]=k;save();render()};
 A.cup=id=>{S.comp=id;save();render()};
 document.addEventListener('change',e=>{if(e.target.id==='fcps'){S.cps=S.cps||{};S.cps[S.comp]=e.target.value;save();render()}});
 /* ===== v10: importar CSV de resultados passados (football-data.co.uk e similares) ===== */
@@ -1043,7 +1052,7 @@ function juntaJogos(L,rank={}){let n=0;L.forEach(x=>{const c=x.c;if(!ROBOS.inclu
   j.dif=j.fd&&+j.fd.o1?Math.max(...['o1','ox','o2'].map(k=>Math.abs(x.o[k]-j.fd[k])/j.fd[k])):null;
   if(espn){for(const[k,v]of Object.entries(x.o))if(v)j[k]=v;delete j.a1;delete j.ax;delete j.a2}
   j.fonte=espn?'ESPN':'football-data'}
- if(x.r&&COMP[c].copa&&!j.r)j.r=x.r;
+ if(x.r&&COMP[c].copa&&(!j.r||j.r==='Fase de grupos'))j.r=x.r;
  if(x.gm!=null&&x.gv!=null){j.gm=x.gm;j.gv=x.gv}});return n}
 function soFuturos(txt){const L=txt.replace(/^\uFEFF/,'').split(/\r?\n/).filter(Boolean),H=L[0].split(','),iD=H.indexOf('Date'),iT=H.indexOf('Time');
  return[L[0],...L.slice(1).filter(l=>{const c=l.split(','),p=(c[iD]||'').split('/');if(p.length!==3)return false;return ukUtc(+(p[2].length===2?'20'+p[2]:p[2]),+p[1],+p[0],c[iT]||'23:59')>Date.now()})].join('\n')}
