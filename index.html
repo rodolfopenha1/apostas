@@ -306,7 +306,7 @@ function rDosRobos(){const out=[],antes=S.comp;let lidos=0;const dia=rData(R.dia
 async function rBusca(){if(R.rodando)return;const alvo=+R.alvo.replace(',','.');
  if(!(alvo>1.05&&alvo<10)){R.txt='Digite uma odd entre 1,10 e 9,99.';rPinta();return}
  if(!R.m.length){R.txt='Marque pelo menos um mercado.';rPinta();return}
- R.res=null;
+ R.res=null;R.falta=null;
  try{const{out,lidos}=rDosRobos();
   if(R.dupla){const l=out.filter(x=>!x.semOdd&&x.odd>=1.08&&x.odd<alvo).sort((a,b)=>b.p-a.p),pares=[];R.diag=' Para a dupla: '+l.length+' opções abaixo de '+f2(alvo)+', em '+new Set(l.map(x=>x.jogo)).size+' jogo(s)'+(l.length?'':' (opções aprovadas no total: '+out.length+(out.length?', menor odd '+f2(Math.min(...out.map(x=>x.odd))):'')+')')+(l.length?', de '+f2(Math.min(...l.map(x=>x.odd)))+' a '+f2(Math.max(...l.map(x=>x.odd))):'')+'.';
    for(let i=0;i<l.length;i++)for(let j=i+1;j<l.length;j++){const a=l[i],b=l[j],odd=a.odd*b.odd,p=a.p*b.p;if(a.jogo===b.jogo||Math.abs(odd-alvo)>.1||(R.valor&&odd*p<1.05))continue;
@@ -315,10 +315,14 @@ async function rBusca(){if(R.rodando)return;const alvo=+R.alvo.replace(',','.');
   const ordem=(a,b)=>Math.round(b.p*100)-Math.round(a.p*100)||b.p*b.odd-a.p*a.odd;let fora=false;
   const escolhe=(lista,q)=>{let l=lista.filter(x=>Math.abs(x.odd-alvo)<=(R.dupla?.11:.05)).sort(ordem);if(!l.length){l=lista.filter(x=>Math.abs(x.odd-alvo)<=.15).sort((a,b)=>Math.abs(a.odd-alvo)-Math.abs(b.odd-alvo)||ordem(a,b))}
    const v=new Set(),tipo=x=>x.semOdd?'#'+x.sel.split(':')[0]:x.jogo;return l.filter(x=>!v.has(x.jogo)&&!v.has(tipo(x))&&v.add(x.jogo)&&v.add(tipo(x))).slice(0,q)};
-  const com=escolhe(out.filter(x=>!x.semOdd),R.dupla?3:4),sem=R.dupla?[]:escolhe(out.filter(x=>x.semOdd),4);
+  const com=escolhe(out.filter(x=>!x.semOdd),R.dupla?3:4),sem=[];
+  /* uma opção de cada mercado sem odd, em jogos diferentes quando der */
+  if(!R.dupla){const usados=new Set();for(const t of ['Ambas marcam','Gols por time','Handicap','Escanteios','Cartões','Total de gols']){const l=out.filter(x=>x.semOdd&&(t==='Total de gols'?x.mer===t:x.sel.startsWith(t+':'))),livres=l.filter(x=>!usados.has(x.jogo)),e=escolhe(livres.length?livres:l,1)[0];
+    if(e){usados.add(e.jogo);sem.push(e)}else R.falta=(R.falta||[]).concat(t.toLowerCase())}}
   fora=com.length>0&&com.every(x=>Math.abs(x.odd-alvo)>.05)&&!R.dupla;R.res=[...com,...sem];
   R.txt=(R.dupla?R.diag+' ':'')+lidos+' jogos analisados em todos os mercados. Primeiro vêm os com odd do mercado, depois os sem odd, ordenados pela chance. '+(!lidos?'Não há jogos com odds nesse dia. Tente outro dia.':fora?'Não achei nada na odd pedida. Abaixo estão as mais próximas, com odds diferentes.':R.res.length?'':R.valor?'Nenhuma entrada com valor perto dessa odd. Desmarque "Só entradas com valor" para ver as mais prováveis, sabendo que elas não compensam o risco.':'Nenhuma entrada perto dessa odd.')}
  catch(e){R.txt='A busca falhou: '+e.message}
+ if(R.falta)R.txt+=' Sem opção perto dessa odd em: '+R.falta.join(', ')+'.';
  rPinta()}
 V.robo=()=>head('Robô','Procura nos jogos do dia escolhido a entrada mais provável perto da odd que você quer')+
  `<div class="card" style="margin-bottom:16px"><h2>Escolha o robô</h2><div class="rbots">${[['Robô simples','1 jogo, 1 mercado'],['Robô dupla','2 jogos, 1 mercado em cada']].map(([t,d],i)=>{const on=R.sel===i;return `<button class="rbot${on?' on':''}" aria-pressed="${on}" data-a="rsel" data-id="${i}"${R.rodando?' disabled':''}><b>${t}</b><span>${d}</span></button>`}).join('')}</div></div>`+(R.sel===null?'':`<div class="card" style="display:block"><label class="lbl" for="rdia">Dia</label> <select id="rdia" class="pill"${R.rodando?' disabled':''}>${['Hoje','Amanhã','Depois de amanhã'].map((t,i)=>`<option value="${i}"${R.dia===i?' selected':''}>${t}</option>`).join('')}</select> <label class="lbl" for="rodd">Odd desejada</label> <input id="rodd" class="pill" inputmode="decimal" style="width:90px" value="${esc(R.alvo)}">
