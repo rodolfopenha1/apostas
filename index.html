@@ -163,7 +163,7 @@ body{background:var(--bg);font-family:"Plus Jakarta Sans","Segoe UI",system-ui,s
  <nav class="rail" aria-label="Navegação principal"><button class="nav ic" data-view="dica" aria-label="Dica do dia" title="Dica do dia"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2l3 6.5 7 .9-5.2 4.8 1.4 7L12 17.8 5.8 21.2l1.4-7L2 9.4l7-.9z"/></svg></button><button class="nav ic" data-view="cal" aria-label="Calendário" title="Calendário"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/></svg></button><button class="nav ic" data-view="jog" aria-label="Jogos" title="Jogos"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg></button><button class="nav ic" data-view="ana" aria-label="Análises" title="Análises"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 17l6-6 4 4 8-8M15 7h6v6"/></svg></button><button class="nav ic" data-view="pai" aria-label="Banca" title="Banca"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7h16a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><path d="M3 7V6a2 2 0 0 1 2-2h12"/><circle cx="16" cy="13.5" r="1.2"/></svg></button><button class="nav ic" data-view="apo" aria-label="Apostas" title="Apostas"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6M8 13h8M8 17h8"/></svg></button><button class="nav ic" data-view="copas" aria-label="Copas" title="Copas"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="9" r="6"/><path d="M8.5 14L7 22l5-3 5 3-1.5-8"/></svg></button><button class="nav ic" data-view="his" aria-label="Histórico" title="Histórico"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/><path d="M12 7v5l3 2"/></svg></button><button class="nav ic" data-view="cla" aria-label="Classificação" title="Classificação"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 21h8M12 17v4M7 4h10v5a5 5 0 0 1-10 0z"/></svg></button></nav>
  <div class="mainw">
   <div class="top">
-   <div class="tabs"><button class="nav tab" data-view="dica">Dica do dia</button><button class="nav tab" data-view="robo">Robô</button><button class="nav tab" data-view="cal">Calendário</button><button class="nav tab" data-view="jog">Jogos</button><button class="nav tab" data-view="ana">Análises</button><button class="nav tab" data-view="pai">Banca</button><button class="nav tab" data-view="apo">Apostas</button><button class="nav tab" data-view="copas">Copas</button><button class="nav tab" data-view="his">Histórico</button><button class="nav tab" data-view="cla">Classificação</button></div>
+   <div class="tabs"><button class="nav tab" data-view="dica">Dica do dia</button><button class="nav tab" data-view="robo">Robô</button><button class="nav tab" data-view="bil">Bilhete</button><button class="nav tab" data-view="cal">Calendário</button><button class="nav tab" data-view="jog">Jogos</button><button class="nav tab" data-view="ana">Análises</button><button class="nav tab" data-view="pai">Banca</button><button class="nav tab" data-view="apo">Apostas</button><button class="nav tab" data-view="copas">Copas</button><button class="nav tab" data-view="his">Histórico</button><button class="nav tab" data-view="cla">Classificação</button></div>
    <select id="fcomp" class="pill" aria-label="Campeonato"><option value="BR">Brasileirão Série A</option><option value="EPL">Premier League</option><option value="PT">Liga Portugal</option><option value="KSA">Liga Saudita</option><option value="SSC">Supercopa Saudita</option><option value="CL">Champions League</option><option value="LIB">Libertadores</option><option value="CDB">Copa do Brasil</option></select>
    <div class="tools"><button class="pill" data-a="tm" aria-haspopup="true">Ferramentas</button>
     <div class="pop" id="pop" hidden>
@@ -237,7 +237,7 @@ function render(){
  $('#times').innerHTML=[...new Set([...BASE,...S.jogos.flatMap(j=>[j.m,j.v])])].sort().map(t=>`<option value="${esc(t)}">`).join('');
  $('#dj').innerHTML=S.jogos.map(j=>`<option value="${esc(lbl(j))}">`).join('');
  $('#status').textContent=S.jogos.length+' jogos, '+S.apostas.length+' apostas. Dados salvos neste navegador.';
- $('#main').innerHTML=V[S.view]();calc()}
+ $('#main').innerHTML=(V[S.view]||(()=>''))();calc()}
 function calc(){const r=$('#cr');if(!r)return;const o=+$('#co').value.replace(',','.'),p=+$('#cp').value.replace(',','.')/100;
  if(!(o>1)||!(p>0&&p<1)){r.innerHTML='<span class="muted">Informe a odd e a sua probabilidade estimada.</span>';return}
  const ev=p*o-1,k=ev/(o-1);r.innerHTML=`<div class="kv"><div>Probabilidade implícita</div><div>${f2(100/o)}%</div><div>Valor esperado por R$ 1</div><div class="${ev>=0?'good':'bad'}">${f2(ev)}</div><div>Kelly (fração da banca)</div><div>${k>0?f2(k*100)+'%':'0% (sem valor)'}</div></div>`}
@@ -294,13 +294,13 @@ async function rReserva(){const B='https://api.the-odds-api.com/v4/sports/',k='a
  return{t:Date.now(),jogos,odds,tot:1,aviso:n>=6?'parcial':'',reserva:1}}
 function rPinta(){if(S.view==='robo')render()}
 /* usa os jogos e odds que os robôs trouxeram: não precisa de chave */
-function rDosRobos(){const out=[],antes=S.comp;let lidos=0;const dia=rData(R.dia);
+function rDosRobos(nd){const out=[],antes=S.comp;let lidos=0;const dia=rData(nd??R.dia);
  try{for(const c of Object.keys(S.db)){const L=(S.db[c]||[]).filter(j=>j.d===dia&&(j.gm===''||j.gm==null)&&(!j.t||new Date(j.d+'T'+j.t)>Date.now()+3e5)&&+j.o1>1);if(!L.length||!COMP[c])continue;S.comp=c;
   L.forEach(j=>{lidos++;const {G,odds}=todosMercados(j);
    G.forEach(([grupo,l])=>l.forEach(([n,p])=>{if(p<.05||p>.93)return;const o=odds(grupo,n),semOdd=!o,odd=Math.round((semOdd?.95/p:o.odd)*100)/100;
     const mer=grupo==='Resultado final'?'Resultado final (1X2)':grupo==='Gols por time'||grupo==='Handicap'?'Outro':grupo;
     const sel=grupo==='Total de gols'?n+' gols':grupo==='Resultado final'?n:grupo+': '+n;
-    out.push({mer,sel,odd,p,semOdd,est:o&&o.est,robo:1,jid:j.id,n:1,casa:'',jogo:j.m+' x '+j.v,liga:COMP[c].n,hora:j.d.split('-').reverse().slice(0,2).join('/')+(j.t?' '+j.t:'')})}))})}}
+    out.push({mer,sel,odd,p,semOdd,grupo,nome:n,c,est:o&&o.est,robo:1,jid:j.id,n:1,casa:'',jogo:j.m+' x '+j.v,liga:COMP[c].n,hora:j.d.split('-').reverse().slice(0,2).join('/')+(j.t?' '+j.t:'')})}))})}}
  finally{S.comp=antes}
  return{out,lidos}}
 async function rBusca(){if(R.rodando)return;const alvo=+R.alvo.replace(',','.');
@@ -1046,6 +1046,73 @@ A.vmer=id=>{const j=allJ().find(x=>String(x.id)===String(id));if(!j)return;const
  o.addEventListener('click',e=>{if(e.target===o||e.target.hasAttribute('data-x'))o.remove()});document.body.appendChild(o);o.querySelectorAll('input.rcasa').forEach(e=>{if(e.value){e.value=f2(+e.value);e.dispatchEvent(new Event('input',{bubbles:true}))}})};
 const btnTM=id=>`<button class="btn sm" data-a="vmer" data-id="${id}" style="margin-top:8px">Todos os mercados</button>`;
 {const g9=gcard;gcard=j=>'<div style="display:flex;flex-direction:column">'+g9(j)+btnTM(j.id)+'</div>'}
+/* ===== montador de bilhete ===== */
+const BTM=['Resultado final','Dupla chance','Total de gols','Ambas marcam','Gols por time','Handicap','Escanteios','Cartões'],BTT=['Simples','Dupla','Tripla','Múltipla (4)'];
+const BT={valor:'20',dia:new Date().getHours()>=20?1:0,n:1,min:'1,50',max:'',m:[...BTM],fora:[],sem:false,res:null,txt:'',rodando:false,excl:[]};
+const btNum=v=>+String(v).replace(/[R$\s]/g,'').replace(',','.');
+/* quantas vezes aconteceu nos últimos 10 jogos do time */
+function btHist(x){const j=allJ().find(y=>y.id===x.jid);if(!j)return'';const T={'Total de gols':1,'Ambas marcam':1,'Gols por time':1,'Resultado final':1,'Dupla chance':1}[x.grupo];if(!T)return'';
+ const linha=+((x.nome.match(/(\d+,5)$/)||[])[1]||'0').replace(',','.'),mais=/mais de/i.test(x.nome),out=[];
+ for(const[time]of[[j.m],[j.v]]){const outro=time===j.m?j.v:j.m;
+  if((x.grupo==='Gols por time'||x.grupo==='Resultado final'||x.grupo==='Dupla chance')&&!x.nome.startsWith(time))continue;
+  let nome,L;for(const l of[x.c,...Object.keys(BASEJ.l),...Object.keys(BASEJ.x||{})]){nome=bAcha(time,bTimes(l));if(nome&&bAcha(outro,bTimes(l))){L=bL(l);break}}
+  if(!L)continue;const i=BASEJ.t.indexOf(nome),U=L.filter(r=>(r[1]===i||r[2]===i)&&r[3]!=null&&r[3]!=='').sort((a,b)=>a[0].localeCompare(b[0])).slice(-10);if(U.length<5)continue;
+  const k=U.filter(r=>{const casa=r[1]===i,gp=+(casa?r[3]:r[4]),gc=+(casa?r[4]:r[3]),tot=gp+gc;
+   if(x.grupo==='Total de gols')return mais?tot>linha:tot<linha;
+   if(x.grupo==='Ambas marcam')return x.nome==='Sim'?gp>0&&gc>0:!(gp>0&&gc>0);
+   if(x.grupo==='Gols por time')return mais?gp>linha:gp<linha;
+   return x.grupo==='Resultado final'?gp>gc:gp>=gc}).length;
+  out.push(time+': '+k+' dos últimos '+U.length)}
+ return out.join(' · ')}
+/* maior chance conjunta, um mercado por jogo, com odd total dentro do pedido */
+function btMonta(L,k,min,max){const J=new Map();L.forEach(x=>{(J.get(x.jid)||J.set(x.jid,[]).get(x.jid)).push(x)});
+ const passo=.004,teto=Math.ceil(Math.log(min)/passo),chave=o=>max?Math.floor(Math.log(o)/passo):Math.min(teto+(o>=min-1e-9?1:0),Math.floor(Math.log(o)/passo));
+ const D=Array.from({length:k+1},()=>new Map());D[0].set(0,{odd:1,p:1,l:[]});
+ for(const ops of J.values()){const front=[];let topo=0;[...ops].sort((a,b)=>b.p-a.p||b.odd-a.odd).forEach(x=>{if(x.odd>topo){front.push(x);topo=x.odd}});
+  for(let q=k-1;q>=0;q--)for(const e of D[q].values())for(const x of front){const odd=e.odd*x.odd;if(max&&odd>max+1e-9)continue;const p=e.p*x.p,c=chave(odd),a=D[q+1].get(c);if(!a||p>a.p+1e-12||(p>a.p-1e-12&&odd>a.odd))D[q+1].set(c,{odd,p,l:[...e.l,x]})}}
+ let m=null;for(const e of D[k].values())if(e.odd>=min-1e-9&&(!m||e.p>m.p))m=e;return m}
+function btBusca(){const stake=btNum(BT.valor),min=btNum(BT.min)||1.01,max=btNum(BT.max)||0,k=BT.n+1;BT.res=null;
+ if(!(stake>0)){BT.txt='Digite o valor da aposta.';return}
+ if(!(min>1&&min<=1000)){BT.txt='A odd mínima precisa estar entre 1,01 e 1000.';return}
+ if(max&&max<min){BT.txt='A odd máxima está menor que a mínima.';return}
+ const{out}=rDosRobos(BT.dia),base=out.filter(x=>BT.m.includes(x.grupo)&&!BT.fora.includes(x.c)&&(BT.sem||!x.semOdd));
+ let livres=base.filter(x=>!BT.excl.includes(x.jid)),r=btMonta(livres,k,min,max);
+ if(!r&&BT.excl.length){BT.excl=[];livres=base;r=btMonta(base,k,min,max)}
+ const nj=new Set(livres.map(x=>x.jid)).size;
+ if(!r){BT.txt=!out.length?'Não há jogos com odds nesse dia. Tente outro dia.':!base.length?'Nada nos mercados e ligas marcados.'+(BT.sem?'':' Escanteios, cartões, ambas marcam e handicap não têm odd grátis: marque "Incluir mercados sem odd" para usá-los.'):nj<k?'Só há '+nj+' jogo(s) disponível(is) e o bilhete pede '+k+'.':'Não achei um bilhete com essa faixa de odd. Baixe a odd mínima, suba a máxima ou aumente o tipo do bilhete.';return}
+ BT.res={...r,stake,l:r.l.sort((a,b)=>b.p-a.p)};BT.txt=nj+' jogos analisados. Atualizado às '+new Date().toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'})+'.'}
+const btTexto=()=>{const r=BT.res;return BTT[r.l.length-1]+' · odd '+f2(r.odd)+' · '+BRL(r.stake)+' → '+BRL(r.stake*r.odd)+'\n'+r.l.map(x=>x.jogo+' ('+x.hora+'): '+x.sel+' @ '+f2(x.odd)+(x.semOdd?' (suposta)':'')).join('\n')};
+const btPinta=()=>{if(S.view==='bil')render()};
+function btTela(){const r=BT.res;if(!r)return'';const ret=r.stake*r.odd,ev=r.odd*r.p,sup=r.l.some(x=>x.semOdd),banca=S.banca0+stats().L;
+ return `<div class="card" style="display:block;margin-bottom:16px;border-color:var(--g)"><div class="mut">Bilhete ${BTT[r.l.length-1].toLowerCase()}</div><div class="rodd">${f2(r.odd)}</div><h2>${BRL(r.stake)} → ${BRL(ret)}</h2>
+ <div>Chance estimada: <b>${Math.round(r.p*100)}%</b> · lucro se acertar: ${BRL(ret-r.stake)}</div>
+ <div class="mut">${sup?'Há odd suposta: o retorno e o valor só valem depois de conferir na casa.':ev>=1.05?'Pelo modelo, tem valor.':ev>=.95?'Pelo modelo, o preço está perto do justo.':'Pelo modelo, paga pouco para o risco.'}${ev>1.25&&!sup?' A diferença para a casa está grande demais: desconfie e confira desfalques.':''}${banca>0&&r.stake>banca*.05?' Esse valor passa de 5% da sua banca.':''}</div>
+ <div style="margin-top:12px"><button class="btn pri" data-a="btreg">Registrar aposta</button> <button class="btn" data-a="btcp">Copiar</button> <button class="btn" data-a="btoutro">Outro bilhete</button></div></div>
+ <div class="rgrid">${r.l.map(x=>`<div class="card"><div class="mut">${x.hora}, ${esc(x.liga)}</div><h2>${esc(x.jogo)}</h2><b>${esc(x.sel)}</b><div class="rodd">${f2(x.odd)}</div><div>Chance estimada: ${Math.round(x.p*100)}%</div><div class="mut">${esc(btHist(x))}</div><div class="mut">${x.semOdd?'Odd suposta, confira na sua casa.':x.est?'Odd calculada, confira na sua casa.':'Odd do mercado, confira na sua casa.'}</div></div>`).join('')}</div>`}
+V.bil=()=>{const chip=(on,a,id,t)=>`<button class="btn sm${on?' on':''}" aria-pressed="${on}" data-a="${a}" data-id="${esc(id)}">${esc(t)}</button>`,dia=rData(BT.dia),
+  ligas=Object.keys(S.db).filter(c=>COMP[c]&&S.db[c].some(j=>j.d===dia&&+j.o1>1&&(j.gm===''||j.gm==null))),linha=(t,h)=>`<div style="margin:0 0 14px"><div class="mut" style="margin-bottom:6px">${t}</div><div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center">${h}</div></div>`,
+  campo=(id,v,ph)=>`<input id="bt-${id}" class="pill" inputmode="decimal" style="width:110px" value="${esc(v)}" placeholder="${ph||''}">`;
+ return head('Montar bilhete','Escolha as condições e o app monta a combinação com a maior chance estimada')+`<div class="card" style="display:block;margin-bottom:16px">
+ ${linha('Valor (R$)',campo('valor',BT.valor))}
+ ${linha('Dia',['Hoje','Amanhã','Depois de amanhã'].map((t,i)=>chip(BT.dia===i,'btdia',i,t)).join(''))}
+ ${linha('Tipo (um mercado por jogo)',BTT.map((t,i)=>chip(BT.n===i,'bttp',i,t)).join(''))}
+ ${linha('Odd total: mínima e máxima (opcional)',campo('min',BT.min)+campo('max',BT.max,'sem limite'))}
+ ${linha('Mercados',BTM.map(m=>chip(BT.m.includes(m),'btmk',m,m)).join(''))}
+ ${linha('Ligas com jogos nesse dia',ligas.map(c=>chip(!BT.fora.includes(c),'btlg',c,COMP[c].n)).join('')||'<span class="mut">Nenhuma até agora.</span>')}
+ <label style="display:flex;gap:8px;align-items:center;margin:0 0 14px"><input type="checkbox" id="bt-sem"${BT.sem?' checked':''}> Incluir mercados sem odd (odd suposta)</label>
+ <button class="btn pri" data-a="btgo"${BT.rodando?' disabled':''}>${BT.rodando?'Montando…':'Montar bilhete'}</button><p class="mut" role="status">${esc(BT.txt)}</p></div>`+btTela()};
+document.addEventListener('input',e=>{const k={'bt-valor':'valor','bt-min':'min','bt-max':'max'}[e.target.id];if(k){BT[k]=e.target.value;BT.res=null;BT.excl=[]}});
+document.addEventListener('change',e=>{if(e.target.id==='bt-sem'){BT.sem=e.target.checked;btMudou()}});
+const btMudou=()=>{BT.res=null;BT.txt='';BT.excl=[];btPinta()},btTroca=(l,v)=>l.includes(v)?l.filter(x=>x!==v):[...l,v];
+A.btdia=i=>{BT.dia=+i;btMudou()};A.bttp=i=>{BT.n=+i;btMudou()};A.btmk=m=>{BT.m=btTroca(BT.m,m);btMudou()};A.btlg=c=>{BT.fora=btTroca(BT.fora,c);btMudou()};
+A.btgo=()=>{if(BT.rodando)return;BT.rodando=true;BT.res=null;BT.txt='Analisando…';btPinta();
+ const fim=()=>{try{btBusca()}catch(e){BT.res=null;BT.txt='Não consegui montar: '+e.message}BT.rodando=false;btPinta()};
+ setTimeout(()=>aoVivo().catch(()=>{}).then(fim),50)};
+A.btoutro=()=>{if(!BT.res)return;BT.excl.push(...BT.res.l.map(x=>x.jid));btBusca();btPinta()};
+A.btcp=()=>{if(!BT.res)return;const t=btTexto(),falhou=()=>prompt('Copie o bilhete:',t);navigator.clipboard?navigator.clipboard.writeText(t).then(()=>toast('Bilhete copiado'),falhou):falhou()};
+A.btreg=()=>{const r=BT.res;if(!r)return;const um=r.l.length===1,x=r.l[0];
+ A.na(0,0,{data:rData(BT.dia),jogo:r.l.map(y=>y.jogo).join(' + '),mer:um&&MK.includes(x.mer)?x.mer:'Outro',sel:um?x.sel:r.l.map(y=>y.sel+' ('+y.jogo+')').join(' + '),odd:Math.round(r.odd*100)/100,stake:r.stake})};
+if(S.view==='bil')render();
 /* ===== dados dos robôs (só na versão online) ===== */
 const ROBOS=['EPL','ELC','EN3','EN4','ENNL','SCO','BEL','PT','LAL','ITA','ITA2','BUN','FRA','NED','TUR','BR','KSA','EGY','MLS','CL','LIB','SSC','CDB'];
 /* final da Supercopa Saudita 2026: Al-Ahli 1 x 3 Al-Nassr (23/12) */
@@ -1081,8 +1148,8 @@ async function carregaRobos(){if(!location.protocol.startsWith('http'))return;
  let rank={};try{rank=JSON.parse(await pega('ranking.json'))}catch(e){}
  try{const J=JSON.parse(await pega('jogos.json'));juntaJogos(J.jogos,rank);msg.push('jogos e resultados de '+new Date(J.quando).toLocaleString('pt-BR',{day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'}))}catch(e){msg.push('jogos indisponíveis')}
  try{juntaJogos(JSON.parse(await pega('resultados.json')).jogos)}catch(e){}
- save();render();toast('Robôs: '+msg.join(' · '));
- await aoVivo();if(vivoEm){if(!$('#rodd'))render();toast('Odds ao vivo: '+vivoN+' jogos, '+new Date(vivoEm).toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'}))}}
+ save();if(!BT.res)render();toast('Robôs: '+msg.join(' · '));
+ await aoVivo();if(vivoEm){if(!$('#rodd')&&!$('#bt-valor'))render();else if(S.view==='bil')render();toast('Odds ao vivo: '+vivoN+' jogos, '+new Date(vivoEm).toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'}))}}
 setTimeout(carregaRobos,300);
 </script>
 </body>
