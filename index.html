@@ -332,7 +332,7 @@ V.robo=()=>head('Robô','Procura nos jogos do dia escolhido a entrada mais prov�
 A.rgo=()=>{R.fonte='robos';R.rodando=false;R.res=null;R.txt='Analisando…';
  const falhou=e=>{R.res=null;R.txt='A busca falhou: '+((e&&e.message)||e);try{render()}catch(x){}toast(R.txt)};
  try{render()}catch(e){return falhou(e)}
- setTimeout(()=>rBusca().catch(falhou),50)};
+ setTimeout(()=>aoVivo().then(rBusca).then(()=>{if(vivoEm){R.txt+=' Odds atualizadas às '+new Date(vivoEm).toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'})+'.';rPinta()}}).catch(falhou),50)};
 A.rsel=i=>{if(R.rodando)return;R.sel=+i;R.dupla=R.sel===1;R.res=null;R.txt='';rPinta()};
 A.rmer=m=>{R.m=R.m.includes(m)?R.m.filter(x=>x!==m):[...R.m,m];rPinta()};
 A.rreg=i=>{const x=R.res[+i],el=$('#rv'+i);if(!x||!el)return;const odd=+$('#rc'+i).value.replace(',','.');if(!(odd>1)){aviso('Digite a odd da sua casa.');return}let t=el.value.replace(/[R$\s]/g,'');if(t.includes(','))t=t.replace(/\./g,'').replace(',','.');
@@ -1063,6 +1063,17 @@ function juntaJogos(L,rank={}){let n=0;L.forEach(x=>{const c=x.c;if(!ROBOS.inclu
  if(x.gm!=null&&x.gv!=null){j.gm=x.gm;j.gv=x.gv}});return n}
 function soFuturos(txt){const L=txt.replace(/^\uFEFF/,'').split(/\r?\n/).filter(Boolean),H=L[0].split(','),iD=H.indexOf('Date'),iT=H.indexOf('Time');
  return[L[0],...L.slice(1).filter(l=>{const c=l.split(','),p=(c[iD]||'').split('/');if(p.length!==3)return false;return ukUtc(+(p[2].length===2?'20'+p[2]:p[2]),+p[1],+p[0],c[iT]||'23:59')>Date.now()})].join('\n')}
+/* odds buscadas direto pelo navegador, na hora */
+const ESPNL={"EPL":"eng.1","ELC":"eng.2","EN3":"eng.3","EN4":"eng.4","ENNL":"eng.5","SCO":"sco.1","BEL":"bel.1","PT":"por.1","LAL":"esp.1","ITA":"ita.1","ITA2":"ita.2","BUN":"ger.1","FRA":"fra.1","NED":"ned.1","TUR":"tur.1","BR":"bra.1","KSA":"ksa.1","MLS":"usa.1","CDB":"bra.copa_do_brazil","CL":"uefa.champions","LIB":"conmebol.libertadores"};
+const dec=v=>{if(v==null)return null;if(String(v).toUpperCase()==='EVEN')return 2;const a=parseFloat(String(v).replace('+',''));return Math.abs(a)>=100?Math.round((1+(a>0?a/100:100/-a))*1000)/1000:null};
+function oddsESPN(comp){for(const o of comp.odds||[]){if(!o)continue;const ml=(l,v)=>dec(o.moneyline?.[l]?.close?.odds??o[v]?.moneyLine),r={o1:ml('home','homeTeamOdds'),ox:ml('draw','drawOdds'),o2:ml('away','awayTeamOdds')};
+ if(!r.o1||!r.ox||!r.o2)continue;if(o.overUnder===2.5){r.ov=dec(o.total?.over?.close?.odds??o.overOdds);r.un=dec(o.total?.under?.close?.odds??o.underOdds)}return r}return null}
+let vivoEm=0,vivoN=0,vivoP=null;
+function aoVivo(){if(!location.protocol.startsWith('http'))return Promise.resolve();if(vivoP)return vivoP;if(Date.now()-vivoEm<12e4)return Promise.resolve();
+ const dias=[0,1,2].map(n=>new Date(Date.now()+n*864e5).toLocaleDateString('sv-SE').replace(/-/g,'')),J=[];let ok=0;
+ return vivoP=Promise.all(Object.entries(ESPNL).flatMap(([c,l])=>dias.map(async d=>{try{const r=await fetch(`https://site.api.espn.com/apis/site/v2/sports/soccer/${l}/scoreboard?dates=${d}`,{signal:AbortSignal.timeout(8000)});if(!r.ok)return;const D=await r.json();ok++;
+   (D.events||[]).forEach(ev=>{if(ev.status?.type?.state!=='pre')return;const cp=ev.competitions[0],t=h=>cp.competitors.find(x=>x.homeAway===h)?.team?.displayName,o=oddsESPN(cp);if(o&&t('home')&&t('away'))J.push({c,d:ev.date,m:t('home'),v:t('away'),o,gm:null,gv:null})})}catch(e){}})))
+ .then(()=>{if(!ok){toast('Não consegui buscar odds ao vivo agora. Usando a última coleta.');return}vivoEm=Date.now();vivoN=J.length;juntaJogos(J,Object.fromEntries(ROBOS.map(c=>[c,{ESPN:1}])));save()}).finally(()=>{vivoP=null})}
 async function carregaRobos(){if(!location.protocol.startsWith('http'))return;
  const pega=async f=>{const r=await fetch('dados/'+f,{cache:'no-store'});if(!r.ok)throw Error(f+' '+r.status);return r.text()};
  const msg=[];
@@ -1070,7 +1081,8 @@ async function carregaRobos(){if(!location.protocol.startsWith('http'))return;
  let rank={};try{rank=JSON.parse(await pega('ranking.json'))}catch(e){}
  try{const J=JSON.parse(await pega('jogos.json'));juntaJogos(J.jogos,rank);msg.push('jogos e resultados de '+new Date(J.quando).toLocaleString('pt-BR',{day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'}))}catch(e){msg.push('jogos indisponíveis')}
  try{juntaJogos(JSON.parse(await pega('resultados.json')).jogos)}catch(e){}
- save();render();toast('Robôs: '+msg.join(' · '))}
+ save();render();toast('Robôs: '+msg.join(' · '));
+ await aoVivo();if(vivoEm){if(!$('#rodd'))render();toast('Odds ao vivo: '+vivoN+' jogos, '+new Date(vivoEm).toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'}))}}
 setTimeout(carregaRobos,300);
 </script>
 </body>
