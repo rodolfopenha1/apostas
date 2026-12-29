@@ -189,6 +189,7 @@ td{background:var(--panel)}tr:nth-child(even) td{background:#11161e}tr:hover td{
 .ln{display:flex;justify-content:space-between;gap:10px;align-items:center;padding:8px 0;border-top:1px solid var(--line);font-size:13px}
 .pj tr.eu td{background:#10233f}
 .pj-x{display:none}
+.cr.tem{background:#e8ecf4!important}.cr.tem img{inset:2px;width:calc(100% - 4px);height:calc(100% - 4px)}
 .grupo-m{margin:12px 12px 4px;font-size:11px;font-weight:700;color:var(--mut);border-top:1px solid var(--line);padding-top:10px}
 .rail .nav{padding:8px 12px;flex:none}
 .passos{display:flex;gap:6px;margin-bottom:16px}.passos button{flex:1;background:none;border:0;border-top:3px solid var(--line);padding:8px 0;color:var(--mut);font-weight:700;font-size:12px;cursor:pointer}
@@ -1315,6 +1316,19 @@ function relatorios(){const A_=S.apostas.filter(a=>a.st==='Green'||a.st==='Red')
 A.rlp=k=>{RL.p=k;render()};
 {const r=render;render=()=>{r();if(['lin','ind','lig','times'].includes(S.view))$('#fcomp').style.display='none'}}
 if(['lin','ind','bil','lig','times','pai'].includes(S.view))render();
+/* escudos: lista de times da ESPN por liga, antes de recorrer ao TheSportsDB */
+const eN=n=>bN(String(n).replace(/\butd\b/gi,'United').replace(/\bweds\b/gi,'Wednesday').replace(/nott'?m\b/gi,'Nottingham').replace(/\bman\b(?= (city|united))/gi,'Manchester'));
+const listas=new Map();
+const timesESPN=c=>{if(!listas.has(c))listas.set(c,fetch('https://site.api.espn.com/apis/site/v2/sports/soccer/'+BS[c]+'/teams',{signal:AbortSignal.timeout(8000)}).then(r=>r.ok?r.json():Promise.reject(r.status)).then(d=>d.sports[0].leagues[0].teams.map(x=>({n:[x.team.displayName,x.team.shortDisplayName,x.team.location,x.team.name].filter(Boolean).map(eN),logo:x.team.logos?.[0]?.href})).filter(x=>x.logo)).catch(()=>[]));return listas.get(c)};
+function achaLogo(nome,L){const a=eN(nome);if(!a)return'';let m=L.filter(x=>x.n.includes(a));if(!m.length)m=L.filter(x=>x.n.some(b=>b&&((' '+a+' ').includes(' '+b+' ')||(' '+b+' ').includes(' '+a+' '))));return m.length===1?m[0].logo:''}
+let porTime=null;
+const ligasDoTime=t=>{if(!porTime){porTime={};for(const c of[...Object.keys(BASEJ.l),...Object.keys(BASEJ.x||{})])for(const n of bTimes(c))(porTime[n]||(porTime[n]=[])).push(c)}
+ return[...new Set([...Object.keys(S.db).filter(c=>(S.db[c]||[]).some(j=>j.m===t||j.v===t)),...(porTime[t]||[])])].filter(c=>BS[c])};
+const poeEscudo=t=>{document.querySelectorAll('.cr').forEach(e=>{if(e.dataset.t!==t)return;const i=new Image();i.alt='';i.onload=()=>{e.querySelectorAll('img').forEach(o=>o.remove());e.prepend(i);e.classList.add('tem')};i.src=S.escudos[t]})};
+const vistos=new Set();
+pedeEscudos=()=>{const falta=[...new Set([...document.querySelectorAll('.cr[data-t]')].map(e=>e.dataset.t))].filter(t=>!S.escudos[t]&&!vistos.has(t));if(!falta.length)return;falta.forEach(t=>vistos.add(t));
+ Promise.all(falta.map(async t=>{for(const c of ligasDoTime(t)){const logo=achaLogo(t,await timesESPN(c));if(logo){S.escudos[t]=logo;poeEscudo(t);return}}if(!tentados.has(t)){tentados.add(t);fila.push(t)}})).then(()=>{save();buscaEscudos()})};
+pedeEscudos();
 /* ===== dados dos robôs (só na versão online) ===== */
 const ROBOS=['EPL','ELC','EN3','EN4','ENNL','SCO','BEL','PT','LAL','ITA','ITA2','BUN','FRA','NED','TUR','BR','KSA','EGY','MLS','CL','LIB','SSC','CDB'];
 /* final da Supercopa Saudita 2026: Al-Ahli 1 x 3 Al-Nassr (23/12) */
